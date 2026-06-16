@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>GA TOC — Viet Nam</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<style>
+  :root {
+    --ga-orange:  #f25924;
+    --ga-blue:    #68a2b9;
+    --ga-green:   #a8ad00;
+    --ga-dark:    #262626;
+    --ga-gray:    #f5f5f5;
+    --ga-gray-2:  #d9d9d9;
+    --t1:         #006B54;
+    --t2:         #E0A030;
+    --t3:         #5B2D8E;
+    --t0:         #B00020;
+    --ref:        #f25924;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Calibri', 'Segoe UI', system-ui, sans-serif;
+    margin: 0;
+    background: #fff;
+    color: var(--ga-dark);
+  }
+  header {
+    background: var(--ga-orange);
+    color: #fff;
+    padding: 18px 28px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  header h1 b {
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  header .sub {
+    margin-top: 4px;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  header .meta {
+    margin-top: 6px;
+    font-size: 12px;
+    opacity: 0.9;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 0;
+    height: calc(100vh - 86px);
+  }
+  #canvas-wrap {
+    position: relative;
+    background:
+      radial-gradient(ellipse at top right, rgba(242,89,36,0.04), transparent 60%),
+      radial-gradient(ellipse at bottom left, rgba(104,162,185,0.04), transparent 60%);
+    overflow: hidden;
+  }
+  svg { width: 100%; height: 100%; display: block; }
+  aside {
+    background: var(--ga-gray);
+    border-left: 1px solid var(--ga-gray-2);
+    padding: 18px;
+    overflow-y: auto;
+    font-size: 13px;
+  }
+  aside h3 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ga-dark);
+    margin: 20px 0 8px;
+    border-bottom: 2px solid var(--ga-orange);
+    padding-bottom: 4px;
+  }
+  aside h3:first-of-type { margin-top: 0; }
+  .legend-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 0;
+    cursor: pointer;
+    user-select: none;
+  }
+  .legend-row.muted { opacity: 0.3; }
+  .swatch {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px var(--ga-gray-2);
+  }
+  .swatch.ref       { background: var(--ref); border-radius: 4px; width: 18px; height: 18px; }
+  .swatch.t1        { background: var(--t1); }
+  .swatch.t2        { background: var(--t2); }
+  .swatch.t3        { background: var(--t3); }
+  .swatch.t0        { background: var(--t0); }
+  .legend-count { margin-left: auto; color: #666; font-size: 11px; }
+  #ref-filter {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--ga-gray-2);
+    border-radius: 4px;
+    background: #fff;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .stats {
+    background: #fff;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    border-left: 4px solid var(--ga-orange);
+  }
+  .stats .num { font-weight: 700; color: var(--ga-orange); font-size: 14px; }
+  #details {
+    background: #fff;
+    border-radius: 6px;
+    padding: 14px;
+    margin-top: 8px;
+    border-left: 4px solid var(--ga-gray-2);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  #details.active { border-left-color: var(--ga-orange); }
+  #details .placeholder { color: #999; font-style: italic; }
+  #details .label {
+    font-weight: 700; font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: #666;
+    margin-top: 8px;
+  }
+  #details .label:first-child { margin-top: 0; }
+  #details .ind-id {
+    font-family: 'SF Mono', Consolas, monospace;
+    background: var(--ga-gray);
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+    display: inline-block;
+    margin-top: 2px;
+  }
+  #details .ind-name {
+    font-weight: 600;
+    margin: 4px 0 2px;
+    font-size: 13px;
+  }
+  #details .values {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  #details .values > div {
+    background: var(--ga-gray);
+    padding: 6px;
+    border-radius: 4px;
+    text-align: center;
+  }
+  #details .values .v-num {
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--ga-dark);
+  }
+  #details .values .v-lbl {
+    font-size: 9px;
+    text-transform: uppercase;
+    color: #666;
+    margin-top: 2px;
+  }
+  #details .notes {
+    font-size: 11px;
+    color: #555;
+    background: #fafafa;
+    padding: 6px 8px;
+    border-radius: 3px;
+    margin-top: 4px;
+    line-height: 1.4;
+    max-height: 100px;
+    overflow-y: auto;
+  }
+  .node-label {
+    font-size: 10px;
+    pointer-events: none;
+    font-family: 'Calibri', sans-serif;
+    fill: var(--ga-dark);
+  }
+  .node-label.ref {
+    font-weight: 700;
+    fill: var(--ga-orange);
+    font-size: 11px;
+  }
+  .node-label.id-line {
+    font-weight: 600;
+    font-size: 9.5px;
+    fill: var(--ga-dark);
+  }
+  .node-label.short-line {
+    font-style: italic;
+    font-size: 8.5px;
+    fill: #777;
+  }
+  .node-label.name-line {
+    font-weight: 500;
+    font-size: 9px;
+    fill: var(--ga-dark);
+  }
+  .node-label.doc-tag {
+    font-family: 'SF Mono', Consolas, 'Courier New', monospace;
+    font-size: 7.5px;
+    font-weight: 700;
+    letter-spacing: 0.10em;
+    fill: var(--ga-dark);
+    fill-opacity: 0.40;
+    text-transform: uppercase;
+  }
+  /* T3 Enabling cloud */
+  .enabling-cloud {
+    fill: var(--t3);
+    fill-opacity: 0.11;
+    stroke: var(--t3);
+    stroke-opacity: 0.40;
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+    pointer-events: none;
+    filter: url(#cloud-blur);
+  }
+  .enabling-cloud-label {
+    fill: var(--t3);
+    fill-opacity: 0.55;
+    font-size: 11px;
+    font-style: italic;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    pointer-events: none;
+  }
+  /* TOC region backgrounds (3 bands per GA Results Framework) */
+  .region { pointer-events: none; }
+  .region-impact    { fill: var(--ga-orange); fill-opacity: 0.08;
+                       stroke: var(--ga-orange); stroke-opacity: 0.45;
+                       stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .region-policy    { fill: var(--ga-green);  fill-opacity: 0.09;
+                       stroke: var(--ga-green); stroke-opacity: 0.45;
+                       stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .region-financing { fill: var(--ga-blue);   fill-opacity: 0.09;
+                       stroke: var(--ga-blue);  stroke-opacity: 0.45;
+                       stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .region-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    pointer-events: none;
+    fill-opacity: 0.85;
+  }
+  .region-label-impact    { fill: var(--ga-orange); }
+  .region-label-policy    { fill: var(--ga-green);  }
+  .region-label-financing { fill: var(--ga-blue);   }
+  .subcluster-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    fill: var(--ga-orange);
+    fill-opacity: 0.75;
+    pointer-events: none;
+    text-anchor: middle;
+  }
+  .subcluster-divider {
+    stroke: var(--ga-orange);
+    stroke-opacity: 0.30;
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+    pointer-events: none;
+  }
+  .causal-arrow {
+    stroke: var(--ga-dark);
+    stroke-opacity: 0.55;
+    stroke-width: 2.4;
+    stroke-dasharray: 6 4;
+    marker-end: url(#arrow-head);
+    pointer-events: none;
+    fill: none;
+  }
+  .causal-arrow-label {
+    font-size: 10px;
+    font-style: italic;
+    font-weight: 600;
+    fill: var(--ga-dark);
+    fill-opacity: 0.75;
+    pointer-events: none;
+    text-anchor: middle;
+  }
+  .link {
+    stroke-opacity: 0.5;
+    transition: stroke-opacity 0.2s;
+  }
+  .link.anchor-to-ref      { stroke: var(--t1);  stroke-width: 2.4; }
+  .link.contributor-to-anchor { stroke: var(--t2); stroke-width: 1.4; stroke-dasharray: 3 3; }
+  .link.dim { stroke-opacity: 0.08; }
+  .node {
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .node.dim { opacity: 0.18; }
+  .node-circle {
+    stroke: #fff;
+    stroke-width: 2;
+  }
+  .node.selected .node-circle {
+    stroke: var(--ga-orange);
+    stroke-width: 4;
+  }
+  .footer {
+    grid-column: 1 / -1;
+    padding: 8px 28px;
+    background: var(--ga-gray);
+    border-top: 1px solid var(--ga-gray-2);
+    font-size: 10px;
+    color: #666;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>Global Accelerator</b> · Theory of Change — Indicator network</h1>
+  <div class="sub">Viet Nam</div>
+  <div class="meta">39 indicators · 17 anchors · 16 contributors · 3 enabling · generated 2026-06-13</div>
+</header>
+<main>
+  <div id="canvas-wrap">
+    <svg id="canvas"></svg>
+  </div>
+  <aside>
+    <div class="stats">
+      <div><span class="num">39</span> indicators</div>
+      <div><span class="num">6</span> GA Reference areas covered</div>
+      <div><span class="num">17</span> Tier 1 anchors (drive the goals)</div>
+      <div><span class="num">16</span> Tier 2 contributors (supporting)</div>
+      <div><span class="num">3</span> Tier 3 enabling (capacity)</div>
+    </div>
+
+    <h3>Legend (click to filter)</h3>
+    <div class="legend-row" data-tier="REF"><span class="swatch ref"></span> GA Reference indicator <span class="legend-count" id="cnt-ref"></span></div>
+    <div class="legend-row" data-tier="Tier 1 Anchor"><span class="swatch t1"></span> Tier 1 Anchor <span class="legend-count" id="cnt-t1"></span></div>
+    <div class="legend-row" data-tier="Tier 2 Contributor"><span class="swatch t2"></span> Tier 2 Contributor <span class="legend-count" id="cnt-t2"></span></div>
+    <div class="legend-row" data-tier="Tier 3 Enabling"><span class="swatch t3"></span> Tier 3 Enabling <span class="legend-count" id="cnt-t3"></span></div>
+    <div class="legend-row" data-tier="Tier 0 Unclassified"><span class="swatch t0"></span> Tier 0 Unclassified <span class="legend-count" id="cnt-t0"></span></div>
+
+    <h3>Filter by GA Reference</h3>
+    <select id="ref-filter">
+      <option value="__all__">— All GA Reference areas —</option>
+    </select>
+
+    <h3>Selected indicator</h3>
+    <div id="details">
+      <div class="placeholder">Click any node to see details</div>
+    </div>
+
+    <h3>How to read this</h3>
+    <div style="font-size: 11px; line-height: 1.5; color: #555;">
+      <p>Each <b>orange square</b> is a GA Results Framework reference indicator.</p>
+      <p><b>Green circles</b> (Tier 1 Anchors) connect to a REF via a solid green line — they are the country's headline indicators.</p>
+      <p><b>Amber circles</b> (Tier 2 Contributors) connect to an anchor via a dashed line — they provide supporting evidence.</p>
+      <p><b>Purple circles</b> (Tier 3 Enabling) float separately — they measure institutional capacity, not outcomes.</p>
+      <p><b>Proximity</b> indicates TOC relationship strength: anchors gravitate towards their REF; contributors towards their anchor.</p>
+    </div>
+  </aside>
+</main>
+<div class="footer">
+  Source: GA Indicators Database (Notion) · GA Results Framework · ILO Global Accelerator
+</div>
+
+<script>
+const DATA = {"nodes": [{"id": "REF-DECENT-JOBS-CREATED", "type": "REF", "label": "Decent jobs created", "ref": "REF-DECENT-JOBS-CREATED", "toc_cat": "IMPACT", "toc_sub": "Jobs", "layout_x": 0.16, "layout_y": 0.2, "tooltip": "GA Results Framework indicator\nDecent jobs created"}, {"id": "REF-EFFECTIVE-COVERAGE", "type": "REF", "label": "Effective SP coverage", "ref": "REF-EFFECTIVE-COVERAGE", "toc_cat": "IMPACT", "toc_sub": "SocialProtection", "layout_x": 0.72, "layout_y": 0.36, "tooltip": "GA Results Framework indicator\nEffective SP coverage"}, {"id": "REF-ODA-SP-EMPLOYMENT", "type": "REF", "label": "ODA mobilised", "ref": "REF-ODA-SP-EMPLOYMENT", "toc_cat": "FINANCING", "toc_sub": null, "layout_x": 0.58, "layout_y": 0.82, "tooltip": "GA Results Framework indicator\nODA mobilised"}, {"id": "REF-POLICIES-ADOPTED", "type": "REF", "label": "Policies adopted", "ref": "REF-POLICIES-ADOPTED", "toc_cat": "POLICY", "toc_sub": null, "layout_x": 0.18, "layout_y": 0.72, "tooltip": "GA Results Framework indicator\nPolicies adopted"}, {"id": "REF-POLICIES-IMPLEMENTED", "type": "REF", "label": "Policies implemented", "ref": "REF-POLICIES-IMPLEMENTED", "toc_cat": "POLICY", "toc_sub": null, "layout_x": 0.32, "layout_y": 0.82, "tooltip": "GA Results Framework indicator\nPolicies implemented"}, {"id": "REF-SKILLS-BENEFICIARIES", "type": "REF", "label": "People with new skills", "ref": "REF-SKILLS-BENEFICIARIES", "toc_cat": "IMPACT", "toc_sub": "Skills", "layout_x": 0.5, "layout_y": 0.26, "tooltip": "GA Results Framework indicator\nPeople with new skills"}, {"id": "IND::VNM-OUT2-I2", "indID": "VNM-OUT2-I2", "type": "Tier 2 Contributor", "label": "VNM-OUT2-I2", "label_lines": ["governmental", "organizations and other…"], "doc_tag": "OUT2", "name": "Number of governmental organizations and other stakeholders with enhanced capacity to design, implement and/or finance gender responsive integrated policies and regulations for SDG acceleration, with Joint SDG Fund support", "category": "Policy/Institutional", "level": "", "unit": "Count", "baseline": 0.0, "target": 5.0, "current": null, "baseline_period": "", "notes": "Tier 2 contributor in TOC class POLICY_DRAFTING. No anchor Candidate in country for REF-ODA-SP-EMPLOYMENT - linked directly to REF as fallback. v4.6 classifier 2026-06-04", "ref": "REF-ODA-SP-EMPLOYMENT"}, {"id": "IND::VNM-OUT1-I2", "indID": "VNM-OUT1-I2", "type": "Tier 1 Anchor", "label": "VNM-OUT1-I2", "label_lines": ["new or enhanced", "integrated gender…"], "doc_tag": "OUT1", "name": "Number of new or enhanced integrated gender responsive regulatory changes formulated to accelerate SDGs with Joint SDG Fund support", "category": "Policy/Institutional", "level": "", "unit": "Count", "baseline": 0.0, "target": 1.0, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-POLICIES-ADOPTED (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-POLICIES-ADOPTED"}, {"id": "IND::VNM-OUT2-I1", "indID": "VNM-OUT2-I1", "type": "Tier 2 Contributor", "label": "VNM-OUT2-I1", "label_lines": ["technical assistance", "engagements (e.g.,…"], "doc_tag": "OUT2", "name": "Number of technical assistance engagements (e.g., workshop) with government and other stakeholders for SDG acceleration, with Joint SDG Fund support", "category": "Policy/Institutional", "level": "", "unit": "Count", "baseline": 0.0, "target": 3.0, "current": null, "baseline_period": "", "notes": "Tier 2 contributor in TOC class POLICY_DRAFTING. No anchor Candidate in country for REF-ODA-SP-EMPLOYMENT - linked directly to REF as fallback. v4.6 classifier 2026-06-04", "ref": "REF-ODA-SP-EMPLOYMENT"}, {"id": "IND::VNM-JSF-GI1", "indID": "VNM-JSF-GI1", "type": "Tier 1 Anchor", "label": "VNM-JSF-GI1", "label_lines": ["tools, procedures and", "mechanisms (e.g. SOPs,…"], "doc_tag": "JSF", "name": "Number of tools, procedures and mechanisms (e.g. SOPs, training module, incentive structures) developed or implemented, focused on building capacities for SDG acceleration with Joint SDG Fund support", "category": "Policy/Institutional", "level": "", "unit": "Count", "baseline": 0.0, "target": 2.0, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-POLICIES-ADOPTED (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-POLICIES-ADOPTED"}, {"id": "IND::VNM-OUT1-I1", "indID": "VNM-OUT1-I1", "type": "Tier 2 Contributor", "label": "VNM-OUT1-I1", "label_lines": ["gender responsive", "knowledge products…"], "doc_tag": "OUT1", "name": "Number of gender responsive knowledge products developed, focused on building capacities for SDG acceleration with Joint SDG Fund support", "category": "Policy/Institutional", "level": "", "unit": "Count", "baseline": 0.0, "target": 2.0, "current": null, "baseline_period": "", "notes": "Tier 2 contributor in TOC class POLICY_DRAFTING. No anchor Candidate in country for REF-ODA-SP-EMPLOYMENT - linked directly to REF as fallback. v4.6 classifier 2026-06-04", "ref": "REF-ODA-SP-EMPLOYMENT"}, {"id": "IND::VNM-OUT3-I1", "indID": "VNM-OUT3-I1", "type": "Tier 3 Enabling", "label": "VNM-OUT3-I1", "label_lines": ["GA results framework", "and data collection and…"], "doc_tag": "OUT3", "name": "GA results framework and data collection and reporting mechanism, with gender and social inclusion considerations developed", "category": "Policy/Institutional", "level": "", "unit": "Count", "baseline": 0.0, "target": 1.0, "current": null, "baseline_period": "", "notes": "Enabling outcome - M&E systems / Results frameworks / Distributional analysis / Knowledge products. No direct REF by design. v4.6 classifier 2026-06-04", "ref": null}, {"id": "IND::VNM-JSF-GI2", "indID": "VNM-JSF-GI2", "type": "Tier 2 Contributor", "label": "VNM-JSF-GI2", "label_lines": ["targeted countries", "where integrated policy…"], "doc_tag": "JSF", "name": "Number of targeted countries where integrated policy solutions and regulatory changes are implemented to promote equal access to and use of services, goods and resources by women and girls with Joint SDG Fund support", "category": "Impact on People", "level": "", "unit": "Count", "baseline": 0.0, "target": 1.0, "current": null, "baseline_period": "", "notes": "Tier 2 contributor linked to anchor Candidate VNM-JSF-GI1 (same country, Tier 1 to REF-POLICIES-ADOPTED). v4.6 classifier 2026-06-04", "ref": null}, {"id": "IND::VNM-MPRODOC-IND-OP-03", "indID": "VNM-MPRODOC-IND-OP-03", "type": "Tier 1 Anchor", "label": "VNM-MPRODOC-IND-OP-03", "label_lines": ["additional people", "receiving unemployment…"], "doc_tag": "MPRODOC", "name": "Number of additional people receiving unemployment cash benefit", "category": "Impact on People", "level": "Output", "unit": "People", "baseline": 0.0, "target": 50000.0, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-EFFECTIVE-COVERAGE (confidence: Medium). Note: admitted via REF-specific override (rate_share accepted). v4.6 classifier 2026-06-04", "ref": "REF-EFFECTIVE-COVERAGE"}, {"id": "IND::VNM-MPRODOC-IND-OP-02", "indID": "VNM-MPRODOC-IND-OP-02", "type": "Tier 2 Contributor", "label": "VNM-MPRODOC-IND-OP-02", "label_lines": ["women and men that", "obtained work after GA…"], "doc_tag": "MPRODOC", "name": "Number of women and men that obtained work after GA support", "category": "", "level": "Output", "unit": "People", "baseline": 0.0, "target": 400.0, "current": null, "baseline_period": "", "notes": "Tier 2 contributor linked to anchor Candidate VNM-MPRODOC-IND-OP-03 (same country, Tier 1 to REF-EFFECTIVE-COVERAGE). v4.6 classifier 2026-06-04", "ref": null}, {"id": "IND::VNM-MPRODOC-IND-OP-01", "indID": "VNM-MPRODOC-IND-OP-01", "type": "Tier 1 Anchor", "label": "VNM-MPRODOC-IND-OP-01", "label_lines": ["women and men", "trained/upskilled in just…"], "doc_tag": "MPRODOC", "name": "Number of women and men trained/upskilled in just transition skills", "category": "Impact on People", "level": "Output", "unit": "People", "baseline": 0.0, "target": 500.0, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-SKILLS-BENEFICIARIES (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-SKILLS-BENEFICIARIES"}, {"id": "IND::VNM-MPRODOC-IND-OP-04", "indID": "VNM-MPRODOC-IND-OP-04", "type": "Tier 1 Anchor", "label": "VNM-MPRODOC-IND-OP-04", "label_lines": ["additional people", "covered by health insurance"], "doc_tag": "MPRODOC", "name": "Number of additional people covered by health insurance", "category": "Impact on People", "level": "Output", "unit": "People", "baseline": 0.0, "target": 100000.0, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-EFFECTIVE-COVERAGE (confidence: Medium). Note: admitted via REF-specific override (rate_share accepted). v4.6 classifier 2026-06-04", "ref": "REF-EFFECTIVE-COVERAGE"}, {"id": "IND::VNM-MPRODOC-IND-OP-05", "indID": "VNM-MPRODOC-IND-OP-05", "type": "Tier 1 Anchor", "label": "VNM-MPRODOC-IND-OP-05", "label_lines": ["additional people", "covered by social insurance"], "doc_tag": "MPRODOC", "name": "Number of additional people covered by social insurance", "category": "Impact on People", "level": "Output", "unit": "People", "baseline": 0.0, "target": 150000.0, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-EFFECTIVE-COVERAGE (confidence: Medium). Note: admitted via REF-specific override (rate_share accepted). v4.6 classifier 2026-06-04", "ref": "REF-EFFECTIVE-COVERAGE"}, {"id": "IND::VNM-HITAPR-IND-OP-03", "indID": "VNM-HITAPR-IND-OP-03", "type": "Tier 2 Contributor", "label": "VNM-HITAPR-IND-OP-03", "label_lines": ["technical assistance", "engagements (e.g.,…"], "doc_tag": "HITAPR", "name": "Number of technical assistance engagements (e.g., workshop) with government and other stakeholders for SDG acceleration, with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Output", "unit": "Count", "baseline": null, "target": null, "current": 3.0, "baseline_period": "", "notes": "Tier 2 contributor in TOC class POLICY_DRAFTING. No anchor Candidate in country for REF-ODA-SP-EMPLOYMENT - linked directly to REF as fallback. v4.6 classifier 2026-06-04", "ref": "REF-ODA-SP-EMPLOYMENT"}, {"id": "IND::VNM-HITAPR-IND-OP-04", "indID": "VNM-HITAPR-IND-OP-04", "type": "Tier 2 Contributor", "label": "VNM-HITAPR-IND-OP-04", "label_lines": ["governmental", "organizations and other…"], "doc_tag": "HITAPR", "name": "Number of governmental organizations and other stakeholders with enhanced capacity to design, implement and/or finance gender responsive integrated policies and regulations for SDG acceleration, with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Output", "unit": "Count", "baseline": null, "target": null, "current": 5.0, "baseline_period": "", "notes": "Tier 2 contributor in TOC class POLICY_DRAFTING. No anchor Candidate in country for REF-ODA-SP-EMPLOYMENT - linked directly to REF as fallback. v4.6 classifier 2026-06-04", "ref": "REF-ODA-SP-EMPLOYMENT"}, {"id": "IND::VNM-HITAPR-IND-OP-05", "indID": "VNM-HITAPR-IND-OP-05", "type": "Tier 3 Enabling", "label": "VNM-HITAPR-IND-OP-05", "label_lines": ["GA results framework", "and data collection and…"], "doc_tag": "HITAPR", "name": "GA results framework and data collection and reporting mechanism, with gender and social inclusion considerations developed", "category": "Policy/Institutional", "level": "Output", "unit": "Count", "baseline": null, "target": null, "current": 1.0, "baseline_period": "", "notes": "Enabling outcome - M&E systems / Knowledge products. No direct REF by design. v4.6 classifier 2026-06-04", "ref": null}, {"id": "IND::VNM-HITAPR-IND-OP-02", "indID": "VNM-HITAPR-IND-OP-02", "type": "Tier 1 Anchor", "label": "VNM-HITAPR-IND-OP-02", "label_lines": ["new or enhanced", "integrated gender…"], "doc_tag": "HITAPR", "name": "Number of new or enhanced integrated gender responsive regulatory changes formulated to accelerate SDGs with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Output", "unit": "Count", "baseline": null, "target": null, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-POLICIES-ADOPTED (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-POLICIES-ADOPTED"}, {"id": "IND::VNM-HITAPR-IND-OP-01", "indID": "VNM-HITAPR-IND-OP-01", "type": "Tier 2 Contributor", "label": "VNM-HITAPR-IND-OP-01", "label_lines": ["gender responsive", "knowledge products…"], "doc_tag": "HITAPR", "name": "Number of gender responsive knowledge products developed, focused on building capacities for SDG acceleration with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Output", "unit": "Count", "baseline": null, "target": null, "current": 8.0, "baseline_period": "", "notes": "Tier 2 contributor in TOC class POLICY_DRAFTING. No anchor Candidate in country for REF-ODA-SP-EMPLOYMENT - linked directly to REF as fallback. v4.6 classifier 2026-06-04", "ref": "REF-ODA-SP-EMPLOYMENT"}, {"id": "IND::VNM-HITAPR-IND-OC-02", "indID": "VNM-HITAPR-IND-OC-02", "type": "Tier 1 Anchor", "label": "VNM-HITAPR-IND-OC-02", "label_lines": ["targeted countries", "where the integrated…"], "doc_tag": "HITAPR", "name": "Number of targeted countries where the integrated policy solutions and regulatory changes are implemented to promote equal access to and use of services, goods and resources by women and girls with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Outcome", "unit": "Count", "baseline": null, "target": null, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-POLICIES-IMPLEMENTED (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-POLICIES-IMPLEMENTED"}, {"id": "IND::VNM-HITAPR-IND-OC-04", "indID": "VNM-HITAPR-IND-OC-04", "type": "Tier 1 Anchor", "label": "VNM-HITAPR-IND-OC-04", "label_lines": ["tools, procedures and", "mechanisms (e.g. SOPs,…"], "doc_tag": "HITAPR", "name": "Number of tools, procedures and mechanisms (e.g. SOPs, training module, incentive structures) developed or implemented, focused on building capacities for SDG acceleration with Joint SDG Fund support (disaggregated by central and local actors)", "category": "Policy/Institutional", "level": "Outcome", "unit": "Count", "baseline": null, "target": null, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-POLICIES-IMPLEMENTED (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-POLICIES-IMPLEMENTED"}, {"id": "IND::VNM-HITAPR-IND-OC-01", "indID": "VNM-HITAPR-IND-OC-01", "type": "Tier 1 Anchor", "label": "VNM-HITAPR-IND-OC-01", "label_lines": ["new or enhanced", "integrated policy…"], "doc_tag": "HITAPR", "name": "Number of new or enhanced integrated policy solutions and regulatory changes formulated to accelerate SDGs with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Outcome", "unit": "Count", "baseline": null, "target": null, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-POLICIES-ADOPTED (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-POLICIES-ADOPTED"}, {"id": "IND::VNM-HITAPR-IND-OC-03", "indID": "VNM-HITAPR-IND-OC-03", "type": "Tier 2 Contributor", "label": "VNM-HITAPR-IND-OC-03", "label_lines": ["governmental (both at", "central and sub-central…"], "doc_tag": "HITAPR", "name": "Number of governmental (both at central and sub-central levels) and non-governmental organizations with enhanced capacity to design, implement and finance integrated policies, regulations and innovative solutions for SDG acceleration, with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Outcome", "unit": "Count", "baseline": null, "target": null, "current": null, "baseline_period": "", "notes": "Tier 2 contributor in TOC class POLICY_DRAFTING. No anchor Candidate in country for REF-ODA-SP-EMPLOYMENT - linked directly to REF as fallback. v4.6 classifier 2026-06-04", "ref": "REF-ODA-SP-EMPLOYMENT"}, {"id": "IND::VNM-HITAPR-IND-OP-03", "indID": "VNM-HITAPR-IND-OP-03", "type": "Tier 2 Contributor", "label": "VNM-HITAPR-IND-OP-03", "label_lines": ["technical assistance", "engagements (e.g.,…"], "doc_tag": "HITAPR", "name": "Number of technical assistance engagements (e.g., workshop) with government and other stakeholders for SDG acceleration, with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Output", "unit": "Count", "baseline": null, "target": null, "current": 3.0, "baseline_period": "", "notes": "Tier 2 contributor in TOC class POLICY_DRAFTING. No anchor Candidate in country for REF-ODA-SP-EMPLOYMENT - linked directly to REF as fallback. v4.6 classifier 2026-06-04", "ref": "REF-ODA-SP-EMPLOYMENT"}, {"id": "IND::VNM-HITAPR-IND-OP-04", "indID": "VNM-HITAPR-IND-OP-04", "type": "Tier 2 Contributor", "label": "VNM-HITAPR-IND-OP-04", "label_lines": ["governmental", "organizations and other…"], "doc_tag": "HITAPR", "name": "Number of governmental organizations and other stakeholders with enhanced capacity to design, implement and/or finance gender responsive integrated policies and regulations for SDG acceleration, with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Output", "unit": "Count", "baseline": null, "target": null, "current": 5.0, "baseline_period": "", "notes": "Tier 2 contributor in TOC class POLICY_DRAFTING. No anchor Candidate in country for REF-ODA-SP-EMPLOYMENT - linked directly to REF as fallback. v4.6 classifier 2026-06-04", "ref": "REF-ODA-SP-EMPLOYMENT"}, {"id": "IND::VNM-HITAPR-IND-OP-01", "indID": "VNM-HITAPR-IND-OP-01", "type": "Tier 2 Contributor", "label": "VNM-HITAPR-IND-OP-01", "label_lines": ["gender responsive", "knowledge products…"], "doc_tag": "HITAPR", "name": "Number of gender responsive knowledge products developed, focused on building capacities for SDG acceleration with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Output", "unit": "Count", "baseline": null, "target": null, "current": 8.0, "baseline_period": "", "notes": "Tier 2 contributor in TOC class POLICY_DRAFTING. No anchor Candidate in country for REF-ODA-SP-EMPLOYMENT - linked directly to REF as fallback. v4.6 classifier 2026-06-04", "ref": "REF-ODA-SP-EMPLOYMENT"}, {"id": "IND::VNM-HITAPR-IND-OP-05", "indID": "VNM-HITAPR-IND-OP-05", "type": "Tier 3 Enabling", "label": "VNM-HITAPR-IND-OP-05", "label_lines": ["GA results framework", "and data collection and…"], "doc_tag": "HITAPR", "name": "GA results framework and data collection and reporting mechanism, with gender and social inclusion considerations developed", "category": "Policy/Institutional", "level": "Output", "unit": "Count", "baseline": null, "target": null, "current": 1.0, "baseline_period": "", "notes": "Enabling outcome - M&E systems / Knowledge products. No direct REF by design. v4.6 classifier 2026-06-04", "ref": null}, {"id": "IND::VNM-HITAPR-IND-OP-02", "indID": "VNM-HITAPR-IND-OP-02", "type": "Tier 1 Anchor", "label": "VNM-HITAPR-IND-OP-02", "label_lines": ["new or enhanced", "integrated gender…"], "doc_tag": "HITAPR", "name": "Number of new or enhanced integrated gender responsive regulatory changes formulated to accelerate SDGs with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Output", "unit": "Count", "baseline": null, "target": null, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-POLICIES-ADOPTED (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-POLICIES-ADOPTED"}, {"id": "IND::VNM-HITAPR-IND-OC-02", "indID": "VNM-HITAPR-IND-OC-02", "type": "Tier 1 Anchor", "label": "VNM-HITAPR-IND-OC-02", "label_lines": ["targeted countries", "where the integrated…"], "doc_tag": "HITAPR", "name": "Number of targeted countries where the integrated policy solutions and regulatory changes are implemented to promote equal access to and use of services, goods and resources by women and girls with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Outcome", "unit": "Count", "baseline": null, "target": null, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-POLICIES-IMPLEMENTED (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-POLICIES-IMPLEMENTED"}, {"id": "IND::VNM-HITAPR-IND-OC-03", "indID": "VNM-HITAPR-IND-OC-03", "type": "Tier 2 Contributor", "label": "VNM-HITAPR-IND-OC-03", "label_lines": ["governmental (both at", "central and sub-central…"], "doc_tag": "HITAPR", "name": "Number of governmental (both at central and sub-central levels) and non-governmental organizations with enhanced capacity to design, implement and finance integrated policies, regulations and innovative solutions for SDG acceleration, with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Outcome", "unit": "Count", "baseline": null, "target": null, "current": null, "baseline_period": "", "notes": "Tier 2 contributor in TOC class POLICY_DRAFTING. No anchor Candidate in country for REF-ODA-SP-EMPLOYMENT - linked directly to REF as fallback. v4.6 classifier 2026-06-04", "ref": "REF-ODA-SP-EMPLOYMENT"}, {"id": "IND::VNM-HITAPR-IND-OC-01", "indID": "VNM-HITAPR-IND-OC-01", "type": "Tier 1 Anchor", "label": "VNM-HITAPR-IND-OC-01", "label_lines": ["new or enhanced", "integrated policy…"], "doc_tag": "HITAPR", "name": "Number of new or enhanced integrated policy solutions and regulatory changes formulated to accelerate SDGs with Joint SDG Fund support", "category": "Policy/Institutional", "level": "Outcome", "unit": "Count", "baseline": null, "target": null, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-POLICIES-ADOPTED (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-POLICIES-ADOPTED"}, {"id": "IND::VNM-HITAPR-IND-OC-04", "indID": "VNM-HITAPR-IND-OC-04", "type": "Tier 1 Anchor", "label": "VNM-HITAPR-IND-OC-04", "label_lines": ["tools, procedures and", "mechanisms (e.g. SOPs,…"], "doc_tag": "HITAPR", "name": "Number of tools, procedures and mechanisms (e.g. SOPs, training module, incentive structures) developed or implemented, focused on building capacities for SDG acceleration with Joint SDG Fund support (disaggregated by central and local actors)", "category": "Policy/Institutional", "level": "Outcome", "unit": "Count", "baseline": null, "target": null, "current": null, "baseline_period": "", "notes": "Tier 1 anchor → REF-POLICIES-IMPLEMENTED (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-POLICIES-IMPLEMENTED"}, {"id": "IND::VNM-MCREP-IND-OC-01", "indID": "VNM-MCREP-IND-OC-01", "type": "Tier 2 Contributor", "label": "VNM-MCREP-IND-OC-01", "label_lines": ["Additional older", "people receiving social…"], "doc_tag": "MCREP", "name": "Additional older people receiving social pension (Decree 176/ND-CP/2025)", "category": "Impact on People", "level": "Outcome", "unit": "People", "baseline": null, "target": null, "current": 1600000.0, "baseline_period": "", "notes": "Tier 2 contributor linked to anchor Candidate VNM-OUT1-I2 (same country, Tier 1 to REF-POLICIES-ADOPTED). v4.6 classifier 2026-06-04", "ref": null}, {"id": "IND::VNM-ROADMAP-IND-IM-01", "indID": "VNM-ROADMAP-IND-IM-01", "type": "Tier 1 Anchor", "label": "VNM-ROADMAP-IND-IM-01", "label_lines": ["Unemployment Rate"], "doc_tag": "ROADMAP", "name": "Unemployment Rate", "category": "Impact on People", "level": "Impact", "unit": "Percentage", "baseline": 224.0, "target": 3.0, "current": null, "baseline_period": "30 de junio de 2025", "notes": "Tier 1 anchor → REF-DECENT-JOBS-CREATED (confidence: Medium). Note: admitted via REF-specific override. v4.6 classifier 2026-06-04", "ref": "REF-DECENT-JOBS-CREATED"}, {"id": "IND::VNM-ROADMAP-IND-OC-01", "indID": "VNM-ROADMAP-IND-OC-01", "type": "Tier 2 Contributor", "label": "VNM-ROADMAP-IND-OC-01", "label_lines": ["Social Insurance", "Coverage Rate (labour force)"], "doc_tag": "ROADMAP", "name": "Social Insurance Coverage Rate (labour force)", "category": "Policy/Institutional", "level": "Outcome", "unit": "Percentage", "baseline": 3752.0, "target": 60.0, "current": null, "baseline_period": "31 de diciembre de 2024", "notes": "Tier 2 contributor linked to anchor Candidate VNM-MPRODOC-IND-OP-03 (same country, Tier 1 to REF-EFFECTIVE-COVERAGE). v4.6 classifier 2026-06-04", "ref": null}, {"id": "IND::VNM-ROADMAP-IND-OC-02", "indID": "VNM-ROADMAP-IND-OC-02", "type": "Tier 2 Contributor", "label": "VNM-ROADMAP-IND-OC-02", "label_lines": ["Unemployment Insurance", "Coverage Rate"], "doc_tag": "ROADMAP", "name": "Unemployment Insurance Coverage Rate", "category": "Policy/Institutional", "level": "Outcome", "unit": "Percentage", "baseline": null, "target": 45.0, "current": null, "baseline_period": "31 de diciembre de 2024", "notes": "Tier 2 contributor linked to anchor Candidate VNM-MPRODOC-IND-OP-03 (same country, Tier 1 to REF-EFFECTIVE-COVERAGE). v4.6 classifier 2026-06-04", "ref": null}, {"id": "IND::VNM-ROADMAP-IND-OC-04", "indID": "VNM-ROADMAP-IND-OC-04", "type": "Tier 0 Unclassified", "label": "VNM-ROADMAP-IND-OC-04", "label_lines": ["Out-of-Pocket Health", "Expenditure"], "doc_tag": "ROADMAP", "name": "Out-of-Pocket Health Expenditure", "category": "Improved Financing", "level": "Outcome", "unit": "Percentage", "baseline": null, "target": 30.0, "current": null, "baseline_period": "31 de diciembre de 2024", "notes": "No semantic class matched. Manual review required. v4.6 classifier 2026-06-04", "ref": null}, {"id": "IND::VNM-ROADMAP-IND-OC-03", "indID": "VNM-ROADMAP-IND-OC-03", "type": "Tier 1 Anchor", "label": "VNM-ROADMAP-IND-OC-03", "label_lines": ["Health Insurance", "Coverage Rate"], "doc_tag": "ROADMAP", "name": "Health Insurance Coverage Rate", "category": "Impact on People", "level": "Outcome", "unit": "Percentage", "baseline": 95.0, "target": 95.0, "current": null, "baseline_period": "31 de diciembre de 2024", "notes": "Tier 1 anchor → REF-EFFECTIVE-COVERAGE (confidence: Medium). Note: admitted via REF-specific override. v4.6 classifier 2026-06-04", "ref": "REF-EFFECTIVE-COVERAGE"}, {"id": "IND::VNM-ROADMAP-IND-OC-05", "indID": "VNM-ROADMAP-IND-OC-05", "type": "Tier 0 Unclassified", "label": "VNM-ROADMAP-IND-OC-05", "label_lines": ["Population aged 60+", "receiving pensions or…"], "doc_tag": "ROADMAP", "name": "Population aged 60+ receiving pensions or regular allowances", "category": "Impact on People", "level": "Outcome", "unit": "Percentage", "baseline": 25.0, "target": 60.0, "current": null, "baseline_period": "31 de diciembre de 2024", "notes": "No semantic class matched. Manual review required. v4.6 classifier 2026-06-04", "ref": null}, {"id": "IND::VNM-ROADMAP-IND-OP-01", "indID": "VNM-ROADMAP-IND-OP-01", "type": "Tier 0 Unclassified", "label": "VNM-ROADMAP-IND-OP-01", "label_lines": ["Informal workers", "joining SI via…"], "doc_tag": "ROADMAP", "name": "Informal workers joining SI via micro-contributions", "category": "Impact on People", "level": "Output", "unit": "People", "baseline": null, "target": 1750000.0, "current": null, "baseline_period": "1 de enero de 2025", "notes": "No semantic class matched. Manual review required. v4.6 classifier 2026-06-04", "ref": null}, {"id": "IND::VNM-ROADMAP-IND-OP-02", "indID": "VNM-ROADMAP-IND-OP-02", "type": "Tier 1 Anchor", "label": "VNM-ROADMAP-IND-OP-02", "label_lines": ["Workers completing", "green/digital retraining…"], "doc_tag": "ROADMAP", "name": "Workers completing green/digital retraining with certification", "category": "Impact on People", "level": "Output", "unit": "People", "baseline": null, "target": 350000.0, "current": null, "baseline_period": "1 de enero de 2025", "notes": "Tier 1 anchor → REF-SKILLS-BENEFICIARIES (confidence: Medium). v4.6 classifier 2026-06-04", "ref": "REF-SKILLS-BENEFICIARIES"}], "links": [{"source": "IND::VNM-OUT1-I2", "target": "REF-POLICIES-ADOPTED", "kind": "anchor-to-ref"}, {"source": "IND::VNM-JSF-GI1", "target": "REF-POLICIES-ADOPTED", "kind": "anchor-to-ref"}, {"source": "IND::VNM-MPRODOC-IND-OP-03", "target": "REF-EFFECTIVE-COVERAGE", "kind": "anchor-to-ref"}, {"source": "IND::VNM-MPRODOC-IND-OP-01", "target": "REF-SKILLS-BENEFICIARIES", "kind": "anchor-to-ref"}, {"source": "IND::VNM-MPRODOC-IND-OP-04", "target": "REF-EFFECTIVE-COVERAGE", "kind": "anchor-to-ref"}, {"source": "IND::VNM-MPRODOC-IND-OP-05", "target": "REF-EFFECTIVE-COVERAGE", "kind": "anchor-to-ref"}, {"source": "IND::VNM-HITAPR-IND-OP-02", "target": "REF-POLICIES-ADOPTED", "kind": "anchor-to-ref"}, {"source": "IND::VNM-HITAPR-IND-OC-02", "target": "REF-POLICIES-IMPLEMENTED", "kind": "anchor-to-ref"}, {"source": "IND::VNM-HITAPR-IND-OC-04", "target": "REF-POLICIES-IMPLEMENTED", "kind": "anchor-to-ref"}, {"source": "IND::VNM-HITAPR-IND-OC-01", "target": "REF-POLICIES-ADOPTED", "kind": "anchor-to-ref"}, {"source": "IND::VNM-HITAPR-IND-OP-02", "target": "REF-POLICIES-ADOPTED", "kind": "anchor-to-ref"}, {"source": "IND::VNM-HITAPR-IND-OC-02", "target": "REF-POLICIES-IMPLEMENTED", "kind": "anchor-to-ref"}, {"source": "IND::VNM-HITAPR-IND-OC-01", "target": "REF-POLICIES-ADOPTED", "kind": "anchor-to-ref"}, {"source": "IND::VNM-HITAPR-IND-OC-04", "target": "REF-POLICIES-IMPLEMENTED", "kind": "anchor-to-ref"}, {"source": "IND::VNM-ROADMAP-IND-IM-01", "target": "REF-DECENT-JOBS-CREATED", "kind": "anchor-to-ref"}, {"source": "IND::VNM-ROADMAP-IND-OC-03", "target": "REF-EFFECTIVE-COVERAGE", "kind": "anchor-to-ref"}, {"source": "IND::VNM-ROADMAP-IND-OP-02", "target": "REF-SKILLS-BENEFICIARIES", "kind": "anchor-to-ref"}, {"source": "IND::VNM-JSF-GI2", "target": "IND::VNM-JSF-GI1", "kind": "contributor-to-anchor"}, {"source": "IND::VNM-MPRODOC-IND-OP-02", "target": "IND::VNM-MPRODOC-IND-OP-03", "kind": "contributor-to-anchor"}, {"source": "IND::VNM-MCREP-IND-OC-01", "target": "IND::VNM-OUT1-I2", "kind": "contributor-to-anchor"}, {"source": "IND::VNM-ROADMAP-IND-OC-01", "target": "IND::VNM-MPRODOC-IND-OP-03", "kind": "contributor-to-anchor"}, {"source": "IND::VNM-ROADMAP-IND-OC-02", "target": "IND::VNM-MPRODOC-IND-OP-03", "kind": "contributor-to-anchor"}], "stats": {"country": "Viet Nam", "n_total": 39, "n_anchors": 17, "n_contributors": 16, "n_enabling": 3, "n_unclassif": 3, "refs_used": ["REF-DECENT-JOBS-CREATED", "REF-EFFECTIVE-COVERAGE", "REF-ODA-SP-EMPLOYMENT", "REF-POLICIES-ADOPTED", "REF-POLICIES-IMPLEMENTED", "REF-SKILLS-BENEFICIARIES"]}};
+
+const TIER_COLOR = {
+  "REF":                 "var(--ref)",
+  "Tier 1 Anchor":       "var(--t1)",
+  "Tier 2 Contributor":  "var(--t2)",
+  "Tier 3 Enabling":     "var(--t3)",
+  "Tier 0 Unclassified": "var(--t0)",
+  "Unclassified":        "var(--t0)",
+};
+const TIER_RADIUS = {
+  "REF": 22,
+  "Tier 1 Anchor": 13,
+  "Tier 2 Contributor": 9,
+  "Tier 3 Enabling": 9,
+  "Tier 0 Unclassified": 9,
+  "Unclassified": 9,
+};
+
+// Count nodes per tier for legend
+const counts = { "REF": 0, "Tier 1 Anchor": 0, "Tier 2 Contributor": 0, "Tier 3 Enabling": 0, "Tier 0 Unclassified": 0 };
+DATA.nodes.forEach(n => { if (counts[n.type] !== undefined) counts[n.type] += 1; });
+document.getElementById("cnt-ref").textContent = counts["REF"];
+document.getElementById("cnt-t1").textContent  = counts["Tier 1 Anchor"];
+document.getElementById("cnt-t2").textContent  = counts["Tier 2 Contributor"];
+document.getElementById("cnt-t3").textContent  = counts["Tier 3 Enabling"];
+document.getElementById("cnt-t0").textContent  = counts["Tier 0 Unclassified"];
+
+// Populate REF filter
+const refSelect = document.getElementById("ref-filter");
+DATA.stats.refs_used.forEach(ref => {
+  const opt = document.createElement("option");
+  opt.value = ref;
+  opt.textContent = ref;
+  refSelect.appendChild(opt);
+});
+
+// Build adjacency for the contributor → anchor → REF lookup
+const linksByNode = {};
+DATA.links.forEach(l => {
+  const s = typeof l.source === "string" ? l.source : l.source.id;
+  const t = typeof l.target === "string" ? l.target : l.target.id;
+  (linksByNode[s] = linksByNode[s] || []).push({ neighbor: t, kind: l.kind });
+  (linksByNode[t] = linksByNode[t] || []).push({ neighbor: s, kind: l.kind });
+});
+
+// Pre-compute which REF each indicator belongs to (for filter)
+const nodeRef = {};
+DATA.nodes.forEach(n => {
+  if (n.type === "REF") nodeRef[n.id] = n.id;
+  else if (n.type === "Tier 1 Anchor" && n.ref) nodeRef[n.id] = n.ref;
+});
+// Contributors → their anchor's REF
+DATA.nodes.forEach(n => {
+  if (n.type === "Tier 2 Contributor") {
+    const neighbors = linksByNode[n.id] || [];
+    for (const nb of neighbors) {
+      const anchorRef = nodeRef[nb.neighbor];
+      if (anchorRef) { nodeRef[n.id] = anchorRef; break; }
+    }
+  }
+});
+
+// SVG setup
+const svg = d3.select("#canvas");
+const wrap = document.getElementById("canvas-wrap");
+let W = wrap.clientWidth, H = wrap.clientHeight;
+svg.attr("viewBox", [0, 0, W, H]);
+
+// Defs: blur filter for the enabling cloud + arrowhead for causal arrows
+const defs = svg.append("defs");
+defs.append("filter")
+  .attr("id", "cloud-blur")
+  .attr("x", "-30%").attr("y", "-30%")
+  .attr("width", "160%").attr("height", "160%")
+  .append("feGaussianBlur")
+  .attr("in", "SourceGraphic")
+  .attr("stdDeviation", "5");
+defs.append("marker")
+  .attr("id", "arrow-head")
+  .attr("viewBox", "0 -5 10 10")
+  .attr("refX", 8).attr("refY", 0)
+  .attr("markerWidth", 10).attr("markerHeight", 10)
+  .attr("orient", "auto")
+  .append("path")
+  .attr("d", "M0,-5L9,0L0,5")
+  .attr("fill", "var(--ga-dark)")
+  .attr("fill-opacity", 0.7);
+
+const g = svg.append("g");
+
+// Region backgrounds — drawn FIRST (deepest layer)
+const regionsLayer = g.append("g").attr("class", "regions-layer");
+const arrowsLayer  = g.append("g").attr("class", "arrows-layer");
+
+// Region coordinates (relative 0..1 → multiplied by W/H at draw time)
+const REGIONS = [
+  {id:"impact",    x:0.02, y:0.05, w:0.96, h:0.45, label:"IMPACT ON PEOPLE & ENTERPRISES"},
+  {id:"policy",    x:0.04, y:0.58, w:0.42, h:0.36, label:"POLICY / INSTITUTIONAL CHANGES"},
+  {id:"financing", x:0.54, y:0.58, w:0.42, h:0.36, label:"IMPROVED FINANCING"},
+];
+
+// Sub-cluster labels at the TOP of each sub-cluster column inside IMPACT
+const SUBCLUSTERS = [
+  {x:0.18, y:0.085, label:"Jobs & enterprises"},
+  {x:0.50, y:0.085, label:"Skills"},
+  {x:0.78, y:0.085, label:"Social protection"},
+];
+
+function drawRegions() {
+  regionsLayer.selectAll("*").remove();
+  REGIONS.forEach(r => {
+    regionsLayer.append("rect")
+      .attr("class", "region region-" + r.id)
+      .attr("x", r.x * W).attr("y", r.y * H)
+      .attr("width", r.w * W).attr("height", r.h * H)
+      .attr("rx", 14).attr("ry", 14);
+    regionsLayer.append("text")
+      .attr("class", "region-label region-label-" + r.id)
+      .attr("x", r.x * W + 16)
+      .attr("y", r.y * H + 22)
+      .text(r.label);
+  });
+  // Sub-cluster labels positioned at the TOP of each sub-cluster, inside the Impact band
+  SUBCLUSTERS.forEach(s => {
+    regionsLayer.append("text")
+      .attr("class", "subcluster-label")
+      .attr("x", s.x * W)
+      .attr("y", s.y * H + 30)
+      .text(s.label);
+  });
+  // Vertical dotted dividers between sub-clusters (subtle visual hint)
+  const dividers = [0.345, 0.66];  // x positions of dividers inside Impact band
+  dividers.forEach(dx => {
+    regionsLayer.append("line")
+      .attr("class", "subcluster-divider")
+      .attr("x1", dx * W).attr("y1", 0.13 * H)
+      .attr("x2", dx * W).attr("y2", 0.47 * H);
+  });
+}
+
+function drawArrows() {
+  arrowsLayer.selectAll("*").remove();
+  // Two upward causal arrows: POLICY → IMPACT, FINANCING → IMPACT (longer, more visible)
+  const arrows = [
+    {x: 0.25, y1: 0.575, y2: 0.50, label: "enables"},
+    {x: 0.75, y1: 0.575, y2: 0.50, label: "enables"},
+  ];
+  arrows.forEach(a => {
+    arrowsLayer.append("line")
+      .attr("class", "causal-arrow")
+      .attr("x1", a.x * W).attr("y1", a.y1 * H)
+      .attr("x2", a.x * W).attr("y2", a.y2 * H);
+    arrowsLayer.append("text")
+      .attr("class", "causal-arrow-label")
+      .attr("x", a.x * W + 30)
+      .attr("y", (a.y1 + a.y2) / 2 * H + 4)
+      .attr("text-anchor", "start")
+      .text(a.label);
+  });
+}
+
+drawRegions();
+drawArrows();
+
+// Cloud layer — atmospheric T3 envelope (between regions and links)
+const cloudLayer = g.append("g").attr("class", "cloud-layer");
+const cloudPath = cloudLayer.append("path")
+  .attr("class", "enabling-cloud")
+  .attr("d", "");
+const cloudLabel = cloudLayer.append("text")
+  .attr("class", "enabling-cloud-label")
+  .attr("text-anchor", "middle")
+  .text("");
+
+// Zoom
+svg.call(d3.zoom().scaleExtent([0.3, 4]).on("zoom", (e) => {
+  g.attr("transform", e.transform);
+}));
+
+// Pin REF nodes to their canonical TOC layout positions
+DATA.nodes.forEach(n => {
+  if (n.type === "REF" && n.layout_x !== undefined && n.layout_y !== undefined) {
+    n.fx = n.layout_x * W;
+    n.fy = n.layout_y * H;
+  }
+});
+
+// Lookup of REF id → normalised (x,y) for the anchor-pull force
+const REF_POS = {};
+DATA.nodes.filter(n => n.type === "REF").forEach(n => {
+  REF_POS[n.id] = [n.layout_x, n.layout_y];
+});
+
+// Force simulation
+// REFs are pinned (fx/fy set above) — anchors gravitate to them via link force.
+// T1 anchors and T2 contributors flow via simulation.
+// T3 enabling spread radially around the center (forms the atmospheric cloud).
+// T0 unclassified pinned to bottom-right corner.
+const simulation = d3.forceSimulation(DATA.nodes)
+  .force("link", d3.forceLink(DATA.links)
+    .id(d => d.id)
+    .distance(l => l.kind === "anchor-to-ref" ? 90 : 55)
+    .strength(l => l.kind === "anchor-to-ref" ? 0.6 : 0.85))
+  .force("charge", d3.forceManyBody().strength(d => {
+    if (d.type === "REF") return 0;
+    if (d.type === "Tier 1 Anchor") return -250;
+    if (d.type === "Tier 3 Enabling") return -100;
+    return -140;
+  }))
+  .force("collide", d3.forceCollide(d => TIER_RADIUS[d.type] + (d.type === "REF" ? 8 : 28)))
+  .force("radial-t3", d3.forceRadial(
+    d => d.type === "Tier 3 Enabling" ? Math.min(W, H) * 0.46 : 0,
+    W / 2, H / 2
+  ).strength(d => d.type === "Tier 3 Enabling" ? 0.10 : 0))
+  .force("x-t0", d3.forceX(W * 0.95).strength(d => d.type === "Tier 0 Unclassified" ? 0.20 : 0))
+  .force("y-t0", d3.forceY(H * 0.95).strength(d => d.type === "Tier 0 Unclassified" ? 0.20 : 0))
+  .force("x-anchor", d3.forceX(d => {
+    if (d.type !== "Tier 1 Anchor" || !d.ref) return W / 2;
+    return (REF_POS[d.ref] || [0.5, 0.5])[0] * W;
+  }).strength(d => d.type === "Tier 1 Anchor" ? 0.06 : 0))
+  .force("y-anchor", d3.forceY(d => {
+    if (d.type !== "Tier 1 Anchor" || !d.ref) return H / 2;
+    return (REF_POS[d.ref] || [0.5, 0.5])[1] * H + 30;
+  }).strength(d => d.type === "Tier 1 Anchor" ? 0.06 : 0));
+
+// Links
+const link = g.append("g").attr("class", "links")
+  .selectAll("line").data(DATA.links).join("line")
+  .attr("class", d => "link " + d.kind);
+
+// Nodes
+const node = g.append("g").attr("class", "nodes")
+  .selectAll("g").data(DATA.nodes).join("g")
+  .attr("class", "node")
+  .call(d3.drag()
+    .on("start", (event, d) => {
+      if (!event.active) simulation.alphaTarget(0.3).restart();
+      d.fx = d.x; d.fy = d.y;
+    })
+    .on("drag", (event, d) => { d.fx = event.x; d.fy = event.y; })
+    .on("end", (event, d) => {
+      if (!event.active) simulation.alphaTarget(0);
+      d.fx = null; d.fy = null;
+    }));
+
+// Shape: REFs are squares, indicators are circles
+node.each(function(d) {
+  const sel = d3.select(this);
+  if (d.type === "REF") {
+    sel.append("rect")
+      .attr("class", "node-circle")
+      .attr("width", TIER_RADIUS[d.type] * 2)
+      .attr("height", TIER_RADIUS[d.type] * 2)
+      .attr("x", -TIER_RADIUS[d.type])
+      .attr("y", -TIER_RADIUS[d.type])
+      .attr("rx", 4)
+      .attr("fill", TIER_COLOR[d.type]);
+  } else {
+    sel.append("circle")
+      .attr("class", "node-circle")
+      .attr("r", TIER_RADIUS[d.type] || 9)
+      .attr("fill", TIER_COLOR[d.type] || "var(--t0)");
+  }
+});
+
+// Labels — REF: single line with friendly name (orange, bold)
+//          Indicators: doc-tag ABOVE (dim) + 1-2 name lines BELOW
+node.each(function(d) {
+  const sel = d3.select(this);
+  if (d.type === "REF") {
+    sel.append("text")
+      .attr("class", "node-label ref")
+      .attr("y", TIER_RADIUS[d.type] + 14)
+      .attr("text-anchor", "middle")
+      .text(d.label);
+  } else {
+    // Doc source tag above the node (dim monospace), e.g. MPRODOC / HITAPR / SFT
+    if (d.doc_tag) {
+      sel.append("text")
+        .attr("class", "node-label doc-tag")
+        .attr("y", -TIER_RADIUS[d.type] - 4)
+        .attr("text-anchor", "middle")
+        .text(d.doc_tag);
+    }
+    // Name lines below
+    const lines = (d.label_lines && d.label_lines.length) ? d.label_lines : [d.indID || d.id];
+    const yStart = TIER_RADIUS[d.type] + 11;
+    lines.forEach((line, i) => {
+      sel.append("text")
+        .attr("class", "node-label name-line")
+        .attr("y", yStart + i * 11)
+        .attr("text-anchor", "middle")
+        .text(line);
+    });
+  }
+});
+
+// Tooltip on hover
+node.append("title").text(d => {
+  if (d.type === "REF") return `${d.id}\n${d.label}`;
+  const parts = [d.indID, d.name];
+  if (d.baseline !== null && d.baseline !== undefined) parts.push(`Baseline: ${d.baseline}`);
+  if (d.target !== null && d.target !== undefined)     parts.push(`Target: ${d.target}`);
+  if (d.current !== null && d.current !== undefined)   parts.push(`Current: ${d.current}`);
+  return parts.join("\n");
+});
+
+// Click → details
+let selectedId = null;
+node.on("click", (event, d) => {
+  selectedId = d.id;
+  node.classed("selected", n => n.id === d.id);
+  renderDetails(d);
+  highlightNeighbors(d.id);
+  event.stopPropagation();
+});
+svg.on("click", () => {
+  selectedId = null;
+  node.classed("selected", false);
+  document.getElementById("details").innerHTML = '<div class="placeholder">Click any node to see details</div>';
+  document.getElementById("details").classList.remove("active");
+  node.classed("dim", false);
+  link.classed("dim", false);
+});
+
+function renderDetails(d) {
+  const det = document.getElementById("details");
+  det.classList.add("active");
+  if (d.type === "REF") {
+    det.innerHTML = `
+      <div class="label">GA Reference Indicator</div>
+      <div class="ind-name">${d.label}</div>
+      <span class="ind-id">${d.id}</span>
+      <div class="label" style="margin-top:10px">Part of</div>
+      <div>GA Results Framework</div>`;
+    return;
+  }
+  const fmtv = v => (v === null || v === undefined) ? "—" : (Math.abs(v) >= 1000 ? (v/1000).toFixed(1)+"K" : v.toLocaleString());
+  det.innerHTML = `
+    <div class="label">${d.type}</div>
+    <div class="ind-name">${d.name || "(no name)"}</div>
+    <span class="ind-id">${d.indID}</span>
+    <div class="label" style="margin-top:10px">Category / Level / Unit</div>
+    <div>${d.category || "—"} · ${d.level || "—"} · ${d.unit || "—"}</div>
+    <div class="values">
+      <div><div class="v-num">${fmtv(d.baseline)}</div><div class="v-lbl">Baseline</div></div>
+      <div><div class="v-num">${fmtv(d.target)}</div><div class="v-lbl">Target</div></div>
+      <div><div class="v-num">${fmtv(d.current)}</div><div class="v-lbl">Current</div></div>
+    </div>
+    ${d.ref ? `<div class="label" style="margin-top:10px">Links to GA REF</div><div><b>${d.ref}</b></div>` : ""}
+    ${d.notes ? `<div class="label" style="margin-top:10px">Validation notes</div><div class="notes">${d.notes}</div>` : ""}
+  `;
+}
+
+function highlightNeighbors(id) {
+  const neighbors = new Set([id]);
+  (linksByNode[id] || []).forEach(nb => neighbors.add(nb.neighbor));
+  // Two-hop for REF (show contributors too)
+  Array.from(neighbors).forEach(n => {
+    (linksByNode[n] || []).forEach(nb => neighbors.add(nb.neighbor));
+  });
+  node.classed("dim", n => !neighbors.has(n.id));
+  link.classed("dim", l => {
+    const s = typeof l.source === "object" ? l.source.id : l.source;
+    const t = typeof l.target === "object" ? l.target.id : l.target;
+    return !(neighbors.has(s) && neighbors.has(t));
+  });
+}
+
+// Legend filter
+const tierFilter = new Set();  // hidden tiers
+document.querySelectorAll(".legend-row").forEach(row => {
+  row.addEventListener("click", () => {
+    const tier = row.dataset.tier;
+    if (tierFilter.has(tier)) { tierFilter.delete(tier); row.classList.remove("muted"); }
+    else                       { tierFilter.add(tier);     row.classList.add("muted"); }
+    applyFilters();
+  });
+});
+
+// REF filter
+refSelect.addEventListener("change", applyFilters);
+
+function applyFilters() {
+  const selectedRef = refSelect.value;
+  node.style("display", n => {
+    if (tierFilter.has(n.type)) return "none";
+    if (selectedRef !== "__all__" && nodeRef[n.id] !== selectedRef) return "none";
+    return null;
+  });
+  link.style("display", l => {
+    const s = typeof l.source === "object" ? l.source.id : l.source;
+    const t = typeof l.target === "object" ? l.target.id : l.target;
+    const sn = DATA.nodes.find(x => x.id === s);
+    const tn = DATA.nodes.find(x => x.id === t);
+    if (!sn || !tn) return "none";
+    if (tierFilter.has(sn.type) || tierFilter.has(tn.type)) return "none";
+    if (selectedRef !== "__all__" &&
+        (nodeRef[s] !== selectedRef || nodeRef[t] !== selectedRef)) return "none";
+    return null;
+  });
+}
+
+// Identify T3 nodes for the cloud
+const t3Nodes = DATA.nodes.filter(n => n.type === "Tier 3 Enabling");
+const cloudVisible = t3Nodes.length > 0;
+if (!cloudVisible) {
+  cloudPath.style("display", "none");
+  cloudLabel.style("display", "none");
+}
+
+// Cardinal-closed curve generator for the smoothed cloud outline
+const cloudCurve = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.8));
+
+function updateCloud() {
+  if (!cloudVisible) return;
+  const pts = t3Nodes
+    .filter(n => n.x !== undefined && n.y !== undefined)
+    .map(n => [n.x, n.y]);
+  if (pts.length === 0) return;
+
+  const minCloudRadius = Math.min(W, H) * 0.16;
+  let outline;
+  if (pts.length === 1) {
+    // Single node — draw a generous atmospheric halo (much larger than the node)
+    const [cx, cy] = pts[0];
+    const r = Math.max(minCloudRadius, 90);
+    outline = d3.range(14).map(i => {
+      const a = (i / 14) * 2 * Math.PI;
+      const jitter = 1 + 0.22 * Math.sin(i * 1.9);
+      return [cx + r * jitter * Math.cos(a), cy + r * jitter * Math.sin(a)];
+    });
+  } else if (pts.length === 2) {
+    // Two nodes — draw an elongated oval around them
+    const [a, b] = pts;
+    const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const angle = Math.atan2(dy, dx);
+    const len = Math.sqrt(dx*dx + dy*dy) / 2 + Math.max(minCloudRadius * 0.7, 70);
+    const wid = Math.max(minCloudRadius * 0.7, 70);
+    outline = d3.range(14).map(i => {
+      const t = (i / 14) * 2 * Math.PI;
+      const lx = len * Math.cos(t);
+      const ly = wid * Math.sin(t);
+      return [cx + lx * Math.cos(angle) - ly * Math.sin(angle),
+              cy + lx * Math.sin(angle) + ly * Math.cos(angle)];
+    });
+  } else {
+    // 3+ nodes — convex hull + generous outward padding for atmospheric feel
+    const hull = d3.polygonHull(pts);
+    if (!hull) return;
+    const cx = d3.mean(hull, p => p[0]);
+    const cy = d3.mean(hull, p => p[1]);
+    const padding = 65;
+    outline = [];
+    for (let i = 0; i < hull.length; i++) {
+      const p = hull[i];
+      const next = hull[(i + 1) % hull.length];
+      const v = [p[0] - cx, p[1] - cy];
+      const m = Math.hypot(v[0], v[1]);
+      outline.push([p[0] + (v[0]/m) * padding, p[1] + (v[1]/m) * padding]);
+      const mid = [(p[0] + next[0]) / 2, (p[1] + next[1]) / 2];
+      const vm = [mid[0] - cx, mid[1] - cy];
+      const mm = Math.hypot(vm[0], vm[1]);
+      outline.push([mid[0] + (vm[0]/mm) * (padding + 18), mid[1] + (vm[1]/mm) * (padding + 18)]);
+    }
+  }
+
+  cloudPath.attr("d", cloudCurve(outline));
+
+  const cx = d3.mean(outline, p => p[0]);
+  const minY = d3.min(outline, p => p[1]);
+  cloudLabel
+    .attr("x", cx)
+    .attr("y", minY + 14)
+    .text("Enabling capacity layer");
+}
+
+// Tick
+simulation.on("tick", () => {
+  link
+    .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
+    .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+  node.attr("transform", d => `translate(${d.x},${d.y})`);
+  updateCloud();
+});
+
+// Resize
+window.addEventListener("resize", () => {
+  W = wrap.clientWidth; H = wrap.clientHeight;
+  svg.attr("viewBox", [0, 0, W, H]);
+  // Re-pin REF positions and redraw regions/arrows
+  DATA.nodes.forEach(n => {
+    if (n.type === "REF" && n.layout_x !== undefined) {
+      n.fx = n.layout_x * W;
+      n.fy = n.layout_y * H;
+    }
+  });
+  drawRegions();
+  drawArrows();
+  simulation.alpha(0.5).restart();
+});
+</script>
+</body>
+</html>
